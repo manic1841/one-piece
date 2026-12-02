@@ -192,6 +192,55 @@ function inProgressPeriod(): FinancialPeriod {
   };
 }
 
+/** Paused one review stage later, with the first step already completed. */
+function pausedPeriodWithCompletedFirstStage(): FinancialPeriod {
+  const stages = initialStageStates();
+  stages.ACCOUNT_BALANCE = {
+    status: 'COMPLETED',
+    confirmedAt: new Date('2026-09-20T10:00:00Z'),
+    confirmedBy: 'user@test.com',
+  };
+  return {
+    id: '2026-09',
+    yearMonth: '2026-09',
+    status: 'NEEDS_REVIEW',
+    stages,
+    reviewSourceStageId: 'COMPLETENESS_CHECK',
+    createdBy: 'user@test.com',
+    createdAt: new Date(),
+    updatedBy: 'user@test.com',
+    updatedAt: new Date(),
+  };
+}
+
+describe('MonthlyClosePage (legacy review-source pause, ADR-0080)', () => {
+  // Pre-ADR-0080 records pause with COMPLETENESS_CHECK as the source. They are
+  // not cascade demotions, so the old lock check hid their only exit.
+  it('offers the reopen entry', async () => {
+    renderWorkspace(pausedPeriodWithCompletedFirstStage());
+
+    expect(
+      await screen.findByRole('button', { name: MONTHLY_CLOSE_LABELS.REOPEN_CONFIRM }),
+    ).toBeInTheDocument();
+  });
+
+  // The cascade copy says a *prior* period was reopened; a legacy pause never
+  // had one, so the dialog must not reuse it.
+  it('titles the confirm dialog without claiming a prior reopen', async () => {
+    renderWorkspace(pausedPeriodWithCompletedFirstStage());
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: MONTHLY_CLOSE_LABELS.REOPEN_CONFIRM }),
+    );
+
+    await waitFor(() =>
+      expect(confirmMock).toHaveBeenCalledWith(
+        expect.objectContaining({ title: MONTHLY_CLOSE_LABELS.REOPENED_PAUSED_TITLE }),
+      ),
+    );
+  });
+});
+
 const renderWorkspace = (period: FinancialPeriod = inProgressPeriod()) =>
   render(
     <MemoryRouter>
@@ -253,6 +302,21 @@ describe('MonthlyClosePage (cascade-demoted period)', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'CONTINUE →' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('MonthlyClosePage (paused review)', () => {
+  // ADR-0070: while paused only the walk position is confirmable, so revisiting
+  // an already completed step must not offer the button even though that step is
+  // one of the reconfirmable ones.
+  it('disables confirm when reviewing a completed step away from the walk position', async () => {
+    renderWorkspace(pausedPeriodWithCompletedFirstStage());
+
+    fireEvent.click(await screen.findByTestId('close-pipeline-toggle'));
+    fireEvent.click(screen.getByRole('button', { name: /帳戶餘額/ }));
+
+    expect(await screen.findByText('01 帳戶餘額')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CONTINUE →' })).toBeDisabled();
   });
 });
 

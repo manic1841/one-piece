@@ -199,7 +199,7 @@ const PetAvatar: React.FC<PetAvatarProps> = ({ mood, seq, onEnd = NOOP }) => {
         data-testid="pet-face"
         role="img"
         aria-label={label.alt}
-        className="text-primary text-xl leading-none select-none"
+        className="text-primary text-xl leading-none select-none pointer-events-none"
       >
         {label.face}
       </span>
@@ -214,7 +214,9 @@ const PetAvatar: React.FC<PetAvatarProps> = ({ mood, seq, onEnd = NOOP }) => {
 
   return (
     <span
-      className="absolute select-none overflow-hidden"
+      // Click-through: the art overhangs the trigger, but only the 44px button
+      // is the hit area, so clicks never land on pixels outside the target.
+      className="absolute select-none overflow-hidden pointer-events-none"
       style={{
         width: canvas.width,
         height: canvas.height,

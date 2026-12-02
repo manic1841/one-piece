@@ -4,6 +4,7 @@ import { Button } from '@/ui/components/ui/button';
 import { MONTHLY_CLOSE_LABELS } from '@/ui/constants/monthlyClose';
 import { CloseStageChrome } from '@/ui/features/monthly_close/components/CloseStageChrome';
 import { CloseStageLoadError } from '@/ui/features/monthly_close/components/CloseStageLoadError';
+import { useCloseStageChrome } from '@/ui/features/monthly_close/hooks/useCloseStageChrome';
 import {
   type TradeRowValue,
   type TradeTableRow,
@@ -61,6 +62,9 @@ export const CloseSecuritiesTradeStage: React.FC<CloseSecuritiesTradeStageProps>
     securities.sells.length === 0 &&
     financing.shareholderFinancing.length === 0 &&
     financing.dividendPayout.length === 0;
+  // Same label rule as the chrome bar, so the inline button never claims to
+  // re-confirm a step that has not been confirmed yet.
+  const { actionLabel } = useCloseStageChrome({ confirming, isReviewing, isConfirmable });
 
   return (
     <CloseStageChrome
@@ -71,7 +75,6 @@ export const CloseSecuritiesTradeStage: React.FC<CloseSecuritiesTradeStageProps>
       isReviewing={isReviewing}
       isConfirmable={isConfirmable}
       isReadOnly={isReadOnly}
-      showActions
       onConfirm={onConfirm}
       onBackToCurrent={onBackToCurrent}
     >
@@ -89,7 +92,7 @@ export const CloseSecuritiesTradeStage: React.FC<CloseSecuritiesTradeStageProps>
               onClick={onConfirm}
               className="min-h-11 shrink-0 active:scale-[0.97]"
             >
-              {MONTHLY_CLOSE_LABELS.RECONFIRM_ACTION}
+              {actionLabel}
             </Button>
           )}
         </div>

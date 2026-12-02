@@ -44,7 +44,7 @@ interface CloseSummaryPanelProps {
   confirming: boolean;
   /** While paused, only the walk position's confirm button is enabled (ADR-0070). */
   isConfirmable: boolean;
-  /** A closed or cascade-demoted period hides the close action. */
+  /** A CLOSED period hides the close action; a cascade-demoted one still closes. */
   isReadOnly: boolean;
 }
 

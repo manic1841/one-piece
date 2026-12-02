@@ -22,10 +22,7 @@ export type {
 };
 
 export { combineDrift } from '@/domains/report/reportDrift';
-
-/** Whether the figure drifted from the persisted report and needs the warning colour. */
-export const isDrifted = (drift: DriftAmount | undefined): boolean =>
-  drift !== undefined && drift.status !== DRIFT_STATUS.UNCHANGED;
+export { isDrifted } from '@/domains/drift/schemas';
 
 /** The `<persisted> -> <preview>` text, or null when the cell renders a plain amount. */
 export const formatDriftDelta = (drift: DriftAmount): string | null => {

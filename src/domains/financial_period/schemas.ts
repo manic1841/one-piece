@@ -6,7 +6,11 @@ import { TimestampSchema } from '@/shared/schemas/date';
 // [DOMAIN ENTITY]
 // FinancialPeriod is the minimal persisted workflow-state record for one
 // closing period (ADR-0050). Stages follow the M1 stage model (ADR-0052);
-// the listed order is UI guidance only, the system does not enforce it.
+// the listed order is normally UI guidance only. The one exception is the
+// DEBT_REPAYMENT → PROJECT_SETTLEMENT pair, which is a data dependency: the
+// project snapshot sums the month's DEBT_PAYMENT transactions into
+// directExpenses, so running the project step first would persist a snapshot
+// blind to every repayment (#382).
 // Path: households/{householdId}/financialPeriods/{docId}, docId = yearMonth.
 // No record means the period has not started closing.
 
@@ -14,8 +18,8 @@ export const CLOSE_STAGE_IDS = [
   'ACCOUNT_BALANCE',
   'SECURITIES_TRADE',
   'PORTFOLIO_CASH_FLOW',
-  'PROJECT_SETTLEMENT',
   'DEBT_REPAYMENT',
+  'PROJECT_SETTLEMENT',
   'COMPLETENESS_CHECK',
   'FINANCIAL_REPORTS',
   'CLOSE_PERIOD',
@@ -42,6 +46,12 @@ export const FinancialPeriodCreateSchema = z.object({
     .refine((stages) => Object.keys(stages).every((stageId) => CLOSE_STAGE_IDS_SET.has(stageId)), {
       message: 'stages contain unknown stage IDs',
     }),
+  /**
+   * Legacy pause origin (ADR-0080 §17-18). New pauses are always cascade
+   * demotions with a null value; only pre-ADR-0080 records still carry
+   * `COMPLETENESS_CHECK`, which confirms back to IN_PROGRESS. The optional
+   * nullable shape stays so old documents keep parsing.
+   */
   reviewSourceStageId: z.enum(CLOSE_STAGE_IDS).nullable().optional(),
 });
 export type FinancialPeriodCreate = z.infer<typeof FinancialPeriodCreateSchema>;

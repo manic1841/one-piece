@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { type CloseStageId, type FinancialPeriod } from '@/domains/financial_period/schemas';
+import { isReconfirmableStage } from '@/domains/financial_period/stateMachine';
 import { CLOSE_STAGE_ORDER } from '@/ui/constants/monthlyClose';
 
 export type { CloseStageId, FinancialPeriod };
@@ -11,7 +12,7 @@ export type {
   SecuritiesTradeInput,
 } from '@/application/monthly_close/use_cases/monthlyCloseWorkflowUseCase';
 
-export { isCascadeDemoted, isReopenablePeriod } from '@/domains/financial_period/stateMachine';
+export { isCascadeDemoted } from '@/domains/financial_period/stateMachine';
 
 export interface CloseStageItemVM {
   stageId: CloseStageId;
@@ -115,4 +116,41 @@ export const resolveGoToResetRange = (
   const index = stages.findIndex((stage) => stage.stageId === targetStageId);
   const fromStep = index === -1 ? 1 : index + 1;
   return `${padStep(fromStep)}-${padStep(totalCount)}`;
+};
+
+export interface ConfirmableStageTarget {
+  /** A closed period is read-only: nothing is confirmable. */
+  isClosed: boolean;
+  /** While paused, only the walk position may be confirmed (ADR-0070). */
+  isPaused: boolean;
+  currentStageId: CloseStageId | null;
+  /** The displayed stage; null when the walk has no position (closed period). */
+  stage: { stageId: CloseStageId; isCompleted: boolean } | null;
+}
+
+/**
+ * Whether the confirm action is offered for a stage. Four guards, in the order
+ * they short-circuit:
+ *
+ * 1. no displayed stage — nothing to confirm;
+ * 2. read-only — a closed period has no action bar at all;
+ * 3. walk position — while paused the backend rejects any other stage with
+ *    `STAGE_NOT_WALK_POSITION`, so the button must mirror it (ADR-0070);
+ * 4. overwrite — a completed stage only re-opens when its confirm writes the
+ *    same key again, i.e. `isReconfirmableStage` (monthly-close §3, #382).
+ *    COMPLETENESS_CHECK writes nothing, so a completed one stays closed.
+ *
+ * Out-of-order confirmation is otherwise allowed: outside a pause the stage
+ * order is UI guidance only.
+ */
+export const isStageConfirmable = ({
+  isClosed,
+  isPaused,
+  currentStageId,
+  stage,
+}: ConfirmableStageTarget): boolean => {
+  if (!stage) return false;
+  if (isClosed) return false;
+  if (isPaused && stage.stageId !== currentStageId) return false;
+  return !stage.isCompleted || isReconfirmableStage(stage.stageId);
 };

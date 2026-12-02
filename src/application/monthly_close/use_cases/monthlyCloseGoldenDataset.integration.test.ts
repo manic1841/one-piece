@@ -271,12 +271,13 @@ describe('golden-dataset close — emulator integration (#282)', () => {
         ).cashFlow,
       },
     });
-    await confirmStage('PROJECT_SETTLEMENT', {});
+    await confirmStage('DEBT_REPAYMENT', { repayments: [] });
     // The golden 2026-09 debt snapshots are already settled; the stage settles
     // only the accounts missing a snapshot (none), so it changes nothing.
     // Submitting repayment rows would re-book on top of the seeded snapshot
-    // (the seed writes no operation records), corrupting the dataset.
-    await confirmStage('DEBT_REPAYMENT', { repayments: [] });
+    // (the seed writes no operation records), corrupting the dataset. The
+    // project stage runs after it so a real repayment would be absorbed (#382).
+    await confirmStage('PROJECT_SETTLEMENT', {});
     await confirmStage('COMPLETENESS_CHECK', {});
 
     // FINANCIAL_REPORTS regenerates all three reports from the persisted state.

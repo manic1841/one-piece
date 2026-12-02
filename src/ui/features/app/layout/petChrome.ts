@@ -3,7 +3,8 @@ import clsx from 'clsx';
 /**
  * Hit-area geometry shared by the produced trigger and the gallery probe: the
  * 44px `touch-target` minimum, bottom-aligned so the box's bottom edge sits on
- * the feet (the canvas anchor) instead of centring. The art overhangs above it.
+ * the feet (the canvas anchor) instead of centring. The art overhangs above it
+ * but is `pointer-events-none`, so the 44px box is the whole hit area.
  *
  * The focus ring repeats `buttonVariants` on purpose: the trigger is a bare
  * button with its own circular scale, so it cannot take the shared button box.

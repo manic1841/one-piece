@@ -121,20 +121,27 @@ export const reconfirmStageInState = (
 export const isStageCompleted = (period: FinancialPeriod, stageId: CloseStageId): boolean =>
   period.stages[stageId]?.status === 'COMPLETED';
 
-/** Re-confirmable stages (ADR-0052/§5): same-key idempotent overwrite is safe.
+/** Re-confirmable stages (ADR-0052 revision, #382): re-confirming is safe when
+ * it writes the same records it wrote before — a same-key overwrite inside the
+ * step's own boundary — rather than appending unreconciled data or writing
+ * nothing.
+ *
  * DEBT_REPAYMENT is included: the month's record is keyed by period × account
  * and a re-confirmation replaces it inside one atomic boundary. FINANCIAL_REPORTS
  * is included because a re-confirmation recomputes the three reports from the
  * current preview and overwrites them — same keys (period × report kind), so the
- * overwrite is idempotent. It is the write path the Close Period drift block's
- * shortcut needs (ADR-0073): after the stage was confirmed, a later transaction
- * makes the persisted reports stale, and the only way to clear the gate without
- * reopening the whole walk is to regenerate them in place. */
+ * overwrite is idempotent; it is the write path the Close Period drift block's
+ * shortcut needs (ADR-0073). PROJECT_SETTLEMENT writes one snapshot per project
+ * under the period key, so it overwrites too (#382). SECURITIES_TRADE adds rows
+ * but tracks them by the step's own ids, so a repeat updates and deletes instead
+ * of duplicating (ADR-0052 revision). COMPLETENESS_CHECK writes nothing and
+ * CLOSE_PERIOD flips the period, so neither re-confirms. */
 export const isReconfirmableStage = (stageId: CloseStageId): boolean =>
   stageId === 'ACCOUNT_BALANCE' ||
   stageId === 'SECURITIES_TRADE' ||
   stageId === 'PORTFOLIO_CASH_FLOW' ||
   stageId === 'DEBT_REPAYMENT' ||
+  stageId === 'PROJECT_SETTLEMENT' ||
   stageId === 'FINANCIAL_REPORTS';
 
 export const closePeriodInState = (
@@ -174,24 +181,31 @@ export const completedStageCount = (period: FinancialPeriod): number =>
 export const isCascadeDemoted = (period: FinancialPeriod): boolean =>
   period.status === 'NEEDS_REVIEW' && period.reviewSourceStageId === null;
 
-/** Reopenable (ADR-0066): a closed period or a cascade-demoted one. */
+/**
+ * Reopenable (ADR-0066): a closed period or any paused one. A pause carrying a
+ * legacy `reviewSourceStageId` (ADR-0080) is reopenable too — before this the
+ * only route out of such a period was finishing it.
+ */
 export const isReopenablePeriod = (period: FinancialPeriod): boolean =>
-  period.status === 'CLOSED' || isCascadeDemoted(period);
+  period.status === 'CLOSED' || period.status === 'NEEDS_REVIEW';
 
 /**
  * Reopen (ADR-0066): withdraw the finalize decision while keeping earlier stage
  * work. A CLOSED period reopens to IN_PROGRESS with Financial Reports and Close
  * Period reset to PENDING so the reports are regenerated and the period is
  * re-closed through normal confirmation; the rest of the completed stages stay
- * as-is. A cascade-demoted one (NEEDS_REVIEW with reviewSourceStageId = null)
- * resets every stage to PENDING and stays NEEDS_REVIEW: the demotion means the
- * later close may rest on pre-correction history, so recovery is a full walk.
+ * as-is. A pause carrying a legacy review source (ADR-0080) takes the same
+ * branch as a closed period, since it is a single-stage pause rather than a
+ * demotion. Only a cascade-demoted one (NEEDS_REVIEW with
+ * reviewSourceStageId = null) resets every stage to PENDING and stays
+ * NEEDS_REVIEW: the demotion means the later close may rest on pre-correction
+ * history, so recovery is a full walk.
  */
 export const reopenPeriodInState = (period: FinancialPeriod): FinancialPeriod => {
   if (!isReopenablePeriod(period)) {
     throw new FinancialPeriodStateError(
       'PERIOD_NOT_REOPENABLE',
-      'only a closed or cascade-demoted period can be reopened',
+      'only a closed or paused period can be reopened',
     );
   }
 

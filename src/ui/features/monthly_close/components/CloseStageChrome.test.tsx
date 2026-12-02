@@ -13,7 +13,6 @@ describe('CloseStageChrome', () => {
         confirming={false}
         isConfirmable
         isReadOnly={false}
-        showActions
         onConfirm={() => undefined}
       >
         <p>evidence slot</p>
@@ -36,7 +35,6 @@ describe('CloseStageChrome', () => {
         confirming
         isConfirmable
         isReadOnly={false}
-        showActions
         onConfirm={() => undefined}
       >
         <p>evidence slot</p>
@@ -54,7 +52,6 @@ describe('CloseStageChrome', () => {
         confirming={false}
         isConfirmable={false}
         isReadOnly={false}
-        showActions
         onConfirm={() => undefined}
       >
         <p>evidence slot</p>
@@ -75,7 +72,6 @@ describe('CloseStageChrome', () => {
         isReviewing
         isConfirmable
         isReadOnly={false}
-        showActions
         onConfirm={onConfirm}
         onBackToCurrent={onBackToCurrent}
       >
@@ -93,32 +89,34 @@ describe('CloseStageChrome', () => {
     expect(onBackToCurrent).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the action bar when actions are hidden', () => {
+  // A completed stage whose write appends rather than overwrites cannot be
+  // re-confirmed, so it must not wear the reconfirm wording (#382).
+  it('falls back to the continue label while reviewing an unconfirmable stage', () => {
     render(
       <CloseStageChrome
-        stepText="05 債務還款"
-        progressText="05 / 08"
+        stepText="06 就緒檢查"
+        progressText="06 / 08"
         confirming={false}
-        isConfirmable
-        showActions={false}
+        isReviewing
+        isConfirmable={false}
         isReadOnly={false}
         onConfirm={() => undefined}
+        onBackToCurrent={() => undefined}
       >
         <p>evidence slot</p>
       </CloseStageChrome>,
     );
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'CONTINUE →' })).toBeDisabled();
   });
 
-  it('hides the action bar in a read-only period even when actions are shown', () => {
+  it('hides the action bar in a read-only period', () => {
     render(
       <CloseStageChrome
         stepText="05 債務還款"
         progressText="05 / 08"
         confirming={false}
         isConfirmable
-        showActions
         isReadOnly
         onConfirm={() => undefined}
       >

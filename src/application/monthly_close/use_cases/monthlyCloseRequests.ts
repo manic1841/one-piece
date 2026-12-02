@@ -56,7 +56,7 @@ export interface MonthlyCloseStartRequest {
 }
 
 /**
- * Every stage's confirm payload. Stages that create no data (PROJECT_SETTLEMENT,
+ * Every stage's confirm payload. Stages with no user input (PROJECT_SETTLEMENT,
  * COMPLETENESS_CHECK, CLOSE_PERIOD) declare an explicit empty payload so this map
  * stays total — a missing key must never stand in for "no payload".
  */

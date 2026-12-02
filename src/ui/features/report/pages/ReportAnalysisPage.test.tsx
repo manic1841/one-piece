@@ -435,7 +435,7 @@ describe('ReportAnalysisPage', () => {
 
     const debtBar = await screen.findByRole('slider', { name: /負債與槓桿/ });
     const ratio = await screen.findByRole('slider', { name: '負債比' });
-    const leverage = await screen.findByRole('slider', { name: '加權平均槓桿' });
+    const leverage = await screen.findByRole('slider', { name: '槓桿率' });
     expect(debtBar.compareDocumentPosition(ratio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(ratio.compareDocumentPosition(leverage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -460,18 +460,18 @@ describe('ReportAnalysisPage', () => {
   it('shows the same full tooltip on the leverage layer', async () => {
     renderPage();
 
-    const line = await screen.findByRole('slider', { name: '加權平均槓桿' });
+    const line = await screen.findByRole('slider', { name: '槓桿率' });
     fireEvent.keyDown(line, { key: 'ArrowRight' });
     fireEvent.keyDown(line, { key: 'ArrowRight' });
 
     const tooltip = await within(line).findByRole('tooltip');
     expect(tooltip.textContent).toContain('負債餘額 NT$120');
-    expect(tooltip.textContent).toContain('加權平均槓桿');
+    expect(tooltip.textContent).toContain('槓桿率');
 
     fireEvent.keyDown(line, { key: 'ArrowLeft' });
     const precise = await within(line).findByRole('tooltip');
     expect(precise.textContent).toContain('負債餘額 NT$100');
-    expect(precise.textContent).toContain('槓桿 1.2345x');
+    expect(precise.textContent).toContain('槓桿率 1.2345x');
   });
 
   it('stacks the income and cash-flow pair into one column on mobile', async () => {
@@ -505,7 +505,7 @@ describe('ReportAnalysisPage', () => {
   it('shows the leverage layer while the range contains leverage', async () => {
     renderPage();
 
-    expect(await screen.findByText('加權平均槓桿 x')).toBeInTheDocument();
+    expect(await screen.findByText('槓桿率 x')).toBeInTheDocument();
     expect(screen.getByText('2026-03 · 負債比 14.0%（未關帳）')).toBeInTheDocument();
   });
 
@@ -522,14 +522,14 @@ describe('ReportAnalysisPage', () => {
     renderPage();
 
     expect(await screen.findByText('此範圍內持倉無槓桿')).toBeInTheDocument();
-    expect(screen.queryByText('加權平均槓桿 x')).toBeNull();
+    expect(screen.queryByText('槓桿率 x')).toBeNull();
 
     const chart = await screen.findByRole('slider', { name: /負債與槓桿/ });
-    expect(chart.getAttribute('aria-label')).not.toContain('加權平均槓桿');
+    expect(chart.getAttribute('aria-label')).not.toContain('槓桿率');
 
     fireEvent.keyDown(chart, { key: 'ArrowLeft' });
     const tooltip = await within(chart).findByRole('tooltip');
-    expect(tooltip.textContent).not.toContain('加權平均槓桿');
+    expect(tooltip.textContent).not.toContain('槓桿率');
   });
 
   it('lists debt balance before the ratio in the tooltip', async () => {
@@ -541,7 +541,7 @@ describe('ReportAnalysisPage', () => {
     const tooltip = await within(chart).findByRole('tooltip');
     expect(tooltip.querySelectorAll('p')[1]?.textContent).toBe('負債餘額 NT$120');
     expect(tooltip.querySelectorAll('p')[2]?.textContent).toBe(
-      '負債比 12.0% · 較前期 +2.0 個百分點 · 加權平均槓桿 —',
+      '負債比 12.0% · 較前期 +2.0 個百分點 · 槓桿率 —',
     );
   });
 

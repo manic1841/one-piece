@@ -4,6 +4,6 @@ export const DASHBOARD_STAT_ROW_LABELS = {
   TOTAL_LIABILITIES: '總負債',
   MONTHLY_CASH_FLOW: '月現金流',
   PORTFOLIO_RETURN: '投資報酬率',
-  INVESTMENT_LEVERAGE: '投資槓桿',
+  INVESTMENT_LEVERAGE: '槓桿率',
   ANCHOR_PREFIX: '錨定',
 } as const;

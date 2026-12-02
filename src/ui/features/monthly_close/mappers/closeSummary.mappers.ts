@@ -9,8 +9,8 @@ export const READINESS_CHECK_IDS = [
   'ACCOUNT_BALANCE',
   'SECURITIES_TRADE',
   'PORTFOLIO_CASH_FLOW',
-  'PROJECT_SETTLEMENT',
   'DEBT_REPAYMENT',
+  'PROJECT_SETTLEMENT',
 ] as const;
 
 export type ReadinessCheckId = (typeof READINESS_CHECK_IDS)[number];

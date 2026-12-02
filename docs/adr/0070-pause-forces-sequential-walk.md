@@ -4,6 +4,10 @@
 **狀態：** 已接受
 **規範來源：** [monthly-close.md](../monthly-close.md) §2（`NEEDS_REVIEW` 段）、§3（階段規則）
 
+> **修訂（2026-12-02，ADR-0080）：** 底下「Completeness Check 暫停」的敘述只適用於
+> legacy 資料。ADR-0080 之後新暫停只剩連鎖降級（`reviewSourceStageId = null`）。
+> 行走位置限制與 GO TO 重設語意兩種暫停都適用，不變。
+
 Issue #196 的暫停鎖讓使用者被釘在 review 來源階段，階段跳轉與 pipeline 點擊全部失效。
 決定反轉模型：暫停（`NEEDS_REVIEW`）期間瀏覽自由，但**確認**被限制在行走位置——
 `CLOSE_STAGE_IDS` 順序中第一個非 `COMPLETED` 的階段；暫停只在行走終點清除

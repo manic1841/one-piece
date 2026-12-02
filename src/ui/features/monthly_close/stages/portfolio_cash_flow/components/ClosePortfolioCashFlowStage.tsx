@@ -181,7 +181,6 @@ export const ClosePortfolioCashFlowStage: React.FC<ClosePortfolioCashFlowStagePr
     isReviewing={isReviewing}
     isConfirmable={isConfirmable}
     isReadOnly={isReadOnly}
-    showActions
     onConfirm={onConfirm}
     onBackToCurrent={onBackToCurrent}
   >

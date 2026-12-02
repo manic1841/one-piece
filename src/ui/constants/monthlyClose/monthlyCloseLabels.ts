@@ -83,6 +83,7 @@ export const MONTHLY_CLOSE_LABELS = {
   REMOVE_HOLDING: '移除持倉',
   NO_PROJECTS: '沒有專案',
   UNSETTLED: '尚未結算',
+  PROJECT_STALE_CAPTION: '已存快照與目前結算不一致，重新確認即以此預覽覆蓋。',
   PROJECT_OPENING_BALANCE: '期初餘額',
   DEPOSIT: '存入',
   WITHDRAW: '領出',
@@ -100,6 +101,7 @@ export const MONTHLY_CLOSE_LABELS = {
   NEEDS_REVIEW: 'NEEDS REVIEW',
   NEEDS_RECONFIRM: 'NEEDS RECONFIRM',
   REOPENED_TITLE: '此期間已經關帳',
+  REOPENED_PAUSED_TITLE: '此期間待審閱',
   REOPENED_CONTEXT:
     '已關帳的期間重新開啟後，關帳決定會被撤回；既有報表保留作為比對基準，需重新檢視並重新產生報表後才能重新關帳。',
   REOPENED_CONSEQUENCE: '此期間之後所有已關帳的期間也會改為待審閱（NEEDS REVIEW）。',
