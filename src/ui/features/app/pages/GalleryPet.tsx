@@ -75,8 +75,9 @@ const HitAreaScene: React.FC = () => (
       </div>
     </div>
     <p className={cn(eyebrowClass, 'mt-3 leading-relaxed normal-case')}>
-      44×44 target, bottom edge on the feet. The {STAGE.width}×{STAGE.height} canvas overhangs; the
-      ring is only a probe — production keeps the ring for focus-visible only.
+      44×44 target, bottom edge on the feet. The {STAGE.width}×{STAGE.height} canvas overhangs and is
+      click-through, so the ring is the exact hit area — production keeps the ring for focus-visible
+      only.
     </p>
   </GalleryModule>
 );
