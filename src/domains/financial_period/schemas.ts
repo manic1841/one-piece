@@ -9,13 +9,17 @@ import { TimestampSchema } from '@/shared/schemas/date';
 // the listed order is UI guidance only, the system does not enforce it.
 // Path: households/{householdId}/financialPeriods/{docId}, docId = yearMonth.
 // No record means the period has not started closing.
+//
+// DEBT_REPAYMENT precedes PROJECT_SETTLEMENT because the project snapshot sums
+// the month's DEBT_PAYMENT transactions into directExpenses: running the
+// project step first would persist a snapshot blind to every repayment (#382).
 
 export const CLOSE_STAGE_IDS = [
   'ACCOUNT_BALANCE',
   'SECURITIES_TRADE',
   'PORTFOLIO_CASH_FLOW',
-  'PROJECT_SETTLEMENT',
   'DEBT_REPAYMENT',
+  'PROJECT_SETTLEMENT',
   'COMPLETENESS_CHECK',
   'FINANCIAL_REPORTS',
   'CLOSE_PERIOD',

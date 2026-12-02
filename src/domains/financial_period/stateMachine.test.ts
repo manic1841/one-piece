@@ -125,6 +125,16 @@ describe('resolveWalkPosition', () => {
     expect(resolveWalkPosition(period)).toBe('SECURITIES_TRADE');
   });
 
+  // Data dependency, not just presentation: the debt stage writes DEBT_PAYMENT
+  // transactions carrying projectId, and the project snapshot sums them into
+  // directExpenses. Project settlement confirmed first would persist a snapshot
+  // that can never see the month's repayments (#382).
+  it('puts DEBT_REPAYMENT before PROJECT_SETTLEMENT', () => {
+    expect(CLOSE_STAGE_IDS.indexOf('DEBT_REPAYMENT')).toBeLessThan(
+      CLOSE_STAGE_IDS.indexOf('PROJECT_SETTLEMENT'),
+    );
+  });
+
   it('returns ACCOUNT_BALANCE when nothing is completed', () => {
     const period = basePeriod({ status: 'NEEDS_REVIEW', reviewSourceStageId: null });
 

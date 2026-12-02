@@ -108,7 +108,7 @@ describe('resolveGoToResetRange', () => {
   it('derives the reset range from the target stage index', () => {
     const stages = CLOSE_STAGE_IDS.map((stageId) => ({ stageId }));
 
-    expect(resolveGoToResetRange(stages, 'DEBT_REPAYMENT', 8)).toBe('05-08');
+    expect(resolveGoToResetRange(stages, 'DEBT_REPAYMENT', 8)).toBe('04-08');
   });
 
   it('falls back to step 01 for an unknown stage', () => {
