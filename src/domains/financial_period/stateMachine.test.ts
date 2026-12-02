@@ -63,6 +63,15 @@ describe('confirmStageInState', () => {
     expect(next.status).toBe('IN_PROGRESS');
   });
 
+  // #382: the project snapshot is a same-key overwrite, so a completed project
+  // stage must accept a second confirmation that absorbs later repayments.
+  it('allows re-confirming a completed project stage in state', () => {
+    const confirmed = confirmStageInState(basePeriod(), 'PROJECT_SETTLEMENT', 'user-1', new Date());
+    const next = confirmStageInState(confirmed, 'PROJECT_SETTLEMENT', 'user-2', new Date());
+
+    expect(next.stages.PROJECT_SETTLEMENT?.confirmedBy).toBe('user-2');
+  });
+
   it('allows re-confirming a completed reconfirmable stage', () => {
     const confirmed = confirmStageInState(basePeriod(), 'ACCOUNT_BALANCE', 'user-1', new Date());
     const next = confirmStageInState(confirmed, 'ACCOUNT_BALANCE', 'user-2', new Date());

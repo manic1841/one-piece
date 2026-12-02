@@ -1,3 +1,7 @@
+import { isDrifted } from '@/domains/drift/schemas';
+
+import { type ProjectSettlementDrift } from './projectSettlementDrift.vm';
+
 /**
  * PROJECT_SETTLEMENT 步驟的列形狀。
  *
@@ -14,4 +18,17 @@ export interface ProjectSettlementRow {
   income: number;
   expense: number;
   closingBalance: number;
+  /**
+   * 已存快照與即時 preview 的比對；`null` 代表尚未結算、沒有 baseline。
+   * 存在但無差異時四欄皆為 UNCHANGED。
+   */
+  drift: ProjectSettlementDrift | null;
 }
+
+/** 任一大欄位與已存快照不同：快照過期，重新確認即覆蓋。 */
+export const isRowStale = (row: ProjectSettlementRow): boolean =>
+  row.drift !== null && Object.values(row.drift).some(isDrifted);
+
+/** 表格整體是否有任何過期列。 */
+export const hasAnyStaleRow = (rows: readonly ProjectSettlementRow[]): boolean =>
+  rows.some(isRowStale);

@@ -121,20 +121,27 @@ export const reconfirmStageInState = (
 export const isStageCompleted = (period: FinancialPeriod, stageId: CloseStageId): boolean =>
   period.stages[stageId]?.status === 'COMPLETED';
 
-/** Re-confirmable stages (ADR-0052/§5): same-key idempotent overwrite is safe.
+/** Re-confirmable stages (ADR-0052 revision, #382): re-confirming is safe when
+ * it writes the same records it wrote before — a same-key overwrite inside the
+ * step's own boundary — rather than appending unreconciled data or writing
+ * nothing.
+ *
  * DEBT_REPAYMENT is included: the month's record is keyed by period × account
  * and a re-confirmation replaces it inside one atomic boundary. FINANCIAL_REPORTS
  * is included because a re-confirmation recomputes the three reports from the
  * current preview and overwrites them — same keys (period × report kind), so the
- * overwrite is idempotent. It is the write path the Close Period drift block's
- * shortcut needs (ADR-0073): after the stage was confirmed, a later transaction
- * makes the persisted reports stale, and the only way to clear the gate without
- * reopening the whole walk is to regenerate them in place. */
+ * overwrite is idempotent; it is the write path the Close Period drift block's
+ * shortcut needs (ADR-0073). PROJECT_SETTLEMENT writes one snapshot per project
+ * under the period key, so it overwrites too (#382). SECURITIES_TRADE adds rows
+ * but tracks them by the step's own ids, so a repeat updates and deletes instead
+ * of duplicating (ADR-0052 revision). COMPLETENESS_CHECK writes nothing and
+ * CLOSE_PERIOD flips the period, so neither re-confirms. */
 export const isReconfirmableStage = (stageId: CloseStageId): boolean =>
   stageId === 'ACCOUNT_BALANCE' ||
   stageId === 'SECURITIES_TRADE' ||
   stageId === 'PORTFOLIO_CASH_FLOW' ||
   stageId === 'DEBT_REPAYMENT' ||
+  stageId === 'PROJECT_SETTLEMENT' ||
   stageId === 'FINANCIAL_REPORTS';
 
 export const closePeriodInState = (

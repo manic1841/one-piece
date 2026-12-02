@@ -44,3 +44,7 @@ export const diffAmount = (preview: number, persisted: number): DriftAmount =>
   preview === persisted
     ? unchangedAmount(preview)
     : { amount: preview, previousAmount: persisted, status: DRIFT_STATUS.CHANGED };
+
+/** Whether the figure drifted from the persisted record and needs the warning tone. */
+export const isDrifted = (drift: DriftAmount | undefined): boolean =>
+  drift !== undefined && drift.status !== DRIFT_STATUS.UNCHANGED;

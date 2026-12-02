@@ -8,6 +8,7 @@ import type { CloseStageControl } from '@/ui/features/monthly_close/hooks/closeS
 import { useNoOpStageControl } from '@/ui/features/monthly_close/hooks/useConfirmStageControl';
 import { useStageLoader } from '@/ui/features/monthly_close/hooks/useStageLoader';
 import { type ProjectSettlementRow } from '@/ui/features/monthly_close/viewmodels/projectSettlement.vm';
+import { diffProjectSettlement } from '@/ui/features/monthly_close/viewmodels/projectSettlementDrift.vm';
 import { useAuthIdentity } from '@/ui/hooks/useAuthIdentity';
 import { logger } from '@/utils/logger';
 
@@ -41,7 +42,7 @@ const fetchSettlements = async ({
     const activeProjects = projects.filter((project) => project.isActive);
     if (activeProjects.length === 0) return [];
 
-    const [previews, settledFlags] = await Promise.all([
+    const [previews, persistedSnapshots] = await Promise.all([
       previewProjectSettlementsUseCase.execute({
         householdId,
         projects: activeProjects.map((project) => ({ id: project.id, name: project.name })),
@@ -51,25 +52,45 @@ const fetchSettlements = async ({
       }),
       Promise.all(
         activeProjects.map(async (project) => {
-          const snapshots = await listProjectSnapshotsUseCase.execute({
-            householdId,
-            projectId: project.id,
-            yearMonth: selectedYearMonth,
-          });
-          return snapshots.length > 0;
+          // A baseline read failure degrades to "no comparison" instead of
+          // dropping the preview the step did manage to load.
+          try {
+            const snapshots = await listProjectSnapshotsUseCase.execute({
+              householdId,
+              projectId: project.id,
+              yearMonth: selectedYearMonth,
+            });
+            return snapshots[0] ?? null;
+          } catch (caught) {
+            logger.warn('Failed to load project snapshot baseline', 'useProjectSettlementStage', {
+              caught,
+            });
+            return null;
+          }
         }),
       ),
     ]);
 
-    return previews.map((preview, index) => ({
-      projectId: preview.projectId,
-      projectName: preview.projectName,
-      settled: settledFlags[index] ?? false,
-      openingBalance: preview.openingBalance,
-      income: preview.income,
-      expense: preview.expense,
-      closingBalance: preview.closingBalance,
-    }));
+    return previews.map((preview, index) => {
+      const persisted = persistedSnapshots[index] ?? null;
+      return {
+        projectId: preview.projectId,
+        projectName: preview.projectName,
+        settled: persisted !== null,
+        openingBalance: preview.openingBalance,
+        income: preview.income,
+        expense: preview.expense,
+        closingBalance: preview.closingBalance,
+        drift: persisted
+          ? diffProjectSettlement(preview, {
+              openingBalance: persisted.openingBalance,
+              income: persisted.income,
+              expense: persisted.expense,
+              closingBalance: persisted.closingBalance,
+            })
+          : null,
+      };
+    });
   } catch (caught) {
     logger.warn('Failed to load project settlements', 'useProjectSettlementStage', { caught });
     throw new Error(LOAD_ERROR);

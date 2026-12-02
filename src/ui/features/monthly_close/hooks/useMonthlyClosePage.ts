@@ -12,6 +12,7 @@ import { listProjectsUseCase } from '@/application/project/use_cases/listProject
 import { type Account } from '@/domains/account/types/account';
 import { type DebtAccount } from '@/domains/debt/schemas';
 import { type CloseStageId, type FinancialPeriod } from '@/domains/financial_period/schemas';
+import { isReconfirmableStage } from '@/domains/financial_period/stateMachine';
 import { type Portfolio } from '@/domains/portfolio/schemas';
 import { type Project } from '@/domains/project/schemas';
 import { useConfirm } from '@/ui/components/confirm/useConfirm';
@@ -304,8 +305,12 @@ export const useMonthlyClosePage = ({
     progressText: positionText,
     confirmedAtText: displayedStage?.confirmedAtText ?? null,
     confirming: displayedStage ? confirmingStageId === displayedStage.stageId : false,
+    // Completed stages are only confirmable when their key overwrites; the
+    // button's presence mirrors the backend's re-confirm rule (#382).
     isConfirmable: displayedStage
-      ? !isReadOnlyPeriod && isWalkPositionStage(displayedStage.stageId)
+      ? !isReadOnlyPeriod &&
+        isWalkPositionStage(displayedStage.stageId) &&
+        (!displayedStage.isCompleted || isReconfirmableStage(displayedStage.stageId))
       : false,
     isReadOnly: isReadOnlyPeriod,
     isReviewing,

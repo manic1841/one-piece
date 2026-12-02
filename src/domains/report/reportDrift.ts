@@ -1,8 +1,8 @@
 import {
   DRIFT_STATUS,
-  diffAmount,
   type DriftAmount,
   type DriftStatus,
+  diffAmount,
   unchangedAmount,
 } from '@/domains/drift/schemas';
 

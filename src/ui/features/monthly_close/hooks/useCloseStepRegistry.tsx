@@ -281,6 +281,7 @@ export const useCloseStepRegistry = ({
             onConfirm={ctx.onConfirm}
             onGoToStage={ctx.onGoToStage}
             confirming={ctx.confirming}
+            isReviewing={ctx.isReviewing}
             isConfirmable={ctx.isConfirmable && isCompletenessCheckReady}
             isReadOnly={ctx.isReadOnly}
           />

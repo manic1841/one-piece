@@ -60,4 +60,25 @@ describe('mapPeriodToPageVM', () => {
     expect(vm.isClosed).toBe(true);
     expect(vm.isActive).toBe(false);
   });
+
+  it('flags a project stage confirmed before a later debt repayment as stale', () => {
+    const period = authPeriod();
+    period.stages.DEBT_REPAYMENT = {
+      status: 'COMPLETED',
+      confirmedBy: 'user@test.com',
+      confirmedAt: new Date('2026-09-16T09:00:00Z'),
+    };
+    // Confirmed before the repayment it depends on, despite sitting further
+    // down the walk — the dependency, not the order, makes it stale (#382).
+    period.stages.PROJECT_SETTLEMENT = {
+      status: 'COMPLETED',
+      confirmedBy: 'user@test.com',
+      confirmedAt: new Date('2026-09-16T08:00:00Z'),
+    };
+
+    const vm = mapPeriodToPageVM(period);
+
+    expect(vm.stages.find((stage) => stage.stageId === 'PROJECT_SETTLEMENT')?.isStale).toBe(true);
+    expect(vm.stages.find((stage) => stage.stageId === 'DEBT_REPAYMENT')?.isStale).toBe(false);
+  });
 });

@@ -445,7 +445,7 @@ describe('useCloseStepRegistry', () => {
     ] as never);
     vi.mocked(listProjectSnapshotsUseCase.execute).mockImplementation(async (request) =>
       request.projectId === 'project-1'
-        ? ([{ income: 5000, expense: 3000, closingBalance: 2000 }] as never)
+        ? ([{ openingBalance: 1000, income: 5000, expense: 3000, closingBalance: 2000 }] as never)
         : ([] as never),
     );
     vi.mocked(previewProjectSettlementsUseCase.execute).mockResolvedValue([

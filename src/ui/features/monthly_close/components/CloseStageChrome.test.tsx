@@ -93,6 +93,28 @@ describe('CloseStageChrome', () => {
     expect(onBackToCurrent).toHaveBeenCalledTimes(1);
   });
 
+  // A completed stage whose write appends rather than overwrites cannot be
+  // re-confirmed, so it must not wear the reconfirm wording (#382).
+  it('falls back to the continue label while reviewing an unconfirmable stage', () => {
+    render(
+      <CloseStageChrome
+        stepText="06 就緒檢查"
+        progressText="06 / 08"
+        confirming={false}
+        isReviewing
+        isConfirmable={false}
+        isReadOnly={false}
+        showActions
+        onConfirm={() => undefined}
+        onBackToCurrent={() => undefined}
+      >
+        <p>evidence slot</p>
+      </CloseStageChrome>,
+    );
+
+    expect(screen.getByRole('button', { name: 'CONTINUE →' })).toBeDisabled();
+  });
+
   it('hides the action bar when actions are hidden', () => {
     render(
       <CloseStageChrome

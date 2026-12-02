@@ -7,6 +7,7 @@ import { Button } from '@/ui/components/ui/button';
 import { MONTHLY_CLOSE_LABELS } from '@/ui/constants/monthlyClose';
 import { CloseSectionHeading } from '@/ui/features/monthly_close/components/CloseSectionHeading';
 import { CloseStageLoadError } from '@/ui/features/monthly_close/components/CloseStageLoadError';
+import { useCloseStageChrome } from '@/ui/features/monthly_close/hooks/useCloseStageChrome';
 
 import { type ReadinessExceptionVM, type ReadinessVM } from '../../../mappers/closeSummary.mappers';
 
@@ -17,6 +18,8 @@ interface CloseReadinessCheckProps {
   onConfirm: () => void;
   onGoToStage: (stageId: NonNullable<ReadinessExceptionVM['stageId']>) => void;
   confirming: boolean;
+  /** Set while the step is reviewed from a later position. */
+  isReviewing: boolean;
   /** While paused, only the walk position's confirm button is enabled (ADR-0070). */
   isConfirmable: boolean;
   /** A closed or cascade-demoted period hides the confirm action. */
@@ -29,9 +32,13 @@ export const CloseReadinessCheck: React.FC<CloseReadinessCheckProps> = ({
   onConfirm,
   onGoToStage,
   confirming,
+  isReviewing,
   isConfirmable,
   isReadOnly,
 }) => {
+  // COMPLETENESS_CHECK writes nothing, so a completed one is never reconfirmable
+  // and must fall back to the plain continue wording (the same rule the chrome uses).
+  const { actionLabel } = useCloseStageChrome({ confirming, isReviewing, isConfirmable });
   return (
     <section className="space-y-4 pt-8" data-testid="close-readiness-check">
       <CloseStageLoadError message={errorMessage} />
@@ -104,7 +111,7 @@ export const CloseReadinessCheck: React.FC<CloseReadinessCheckProps> = ({
             disabled={confirming || !readiness.isReady || !isConfirmable}
             className="h-[38px] px-[18px] text-xs font-semibold uppercase tracking-[0.08em]"
           >
-            {confirming ? MONTHLY_CLOSE_LABELS.LOADING : MONTHLY_CLOSE_LABELS.RECONFIRM_ACTION}
+            {actionLabel}
           </Button>
         </div>
       )}

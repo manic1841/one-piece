@@ -83,6 +83,7 @@ export const MONTHLY_CLOSE_LABELS = {
   REMOVE_HOLDING: '移除持倉',
   NO_PROJECTS: '沒有專案',
   UNSETTLED: '尚未結算',
+  PROJECT_STALE_CAPTION: '已存快照與目前結算不一致，重新確認即以此預覽覆蓋。',
   PROJECT_OPENING_BALANCE: '期初餘額',
   DEPOSIT: '存入',
   WITHDRAW: '領出',
