@@ -5,6 +5,8 @@ import {
   closePeriodInState,
   completedStageCount,
   confirmStageInState,
+  isCascadeDemoted,
+  isReopenablePeriod,
   isStageCompleted,
   reconfirmStageInState,
   reopenPeriodInState,
@@ -61,6 +63,15 @@ describe('confirmStageInState', () => {
 
     expect(next.stages.DEBT_REPAYMENT?.confirmedBy).toBe('user-2');
     expect(next.status).toBe('IN_PROGRESS');
+  });
+
+  // #382: the project snapshot is a same-key overwrite, so a completed project
+  // stage must accept a second confirmation that absorbs later repayments.
+  it('allows re-confirming a completed project stage in state', () => {
+    const confirmed = confirmStageInState(basePeriod(), 'PROJECT_SETTLEMENT', 'user-1', new Date());
+    const next = confirmStageInState(confirmed, 'PROJECT_SETTLEMENT', 'user-2', new Date());
+
+    expect(next.stages.PROJECT_SETTLEMENT?.confirmedBy).toBe('user-2');
   });
 
   it('allows re-confirming a completed reconfirmable stage', () => {
@@ -123,6 +134,16 @@ describe('resolveWalkPosition', () => {
     };
 
     expect(resolveWalkPosition(period)).toBe('SECURITIES_TRADE');
+  });
+
+  // Data dependency, not just presentation: the debt stage writes DEBT_PAYMENT
+  // transactions carrying projectId, and the project snapshot sums them into
+  // directExpenses. Project settlement confirmed first would persist a snapshot
+  // that can never see the month's repayments (#382).
+  it('puts DEBT_REPAYMENT before PROJECT_SETTLEMENT', () => {
+    expect(CLOSE_STAGE_IDS.indexOf('DEBT_REPAYMENT')).toBeLessThan(
+      CLOSE_STAGE_IDS.indexOf('PROJECT_SETTLEMENT'),
+    );
   });
 
   it('returns ACCOUNT_BALANCE when nothing is completed', () => {
@@ -294,6 +315,34 @@ describe('reopenPeriodInState — cascade branch', () => {
 
   it('rejects reopening an in-progress period', () => {
     expect(() => reopenPeriodInState(basePeriod())).toThrow(FinancialPeriodStateError);
+  });
+});
+
+describe('reopenPeriodInState — legacy review-source pause (ADR-0080)', () => {
+  const legacyPaused = () => {
+    const period = basePeriod({
+      status: 'NEEDS_REVIEW',
+      reviewSourceStageId: 'COMPLETENESS_CHECK',
+    });
+    for (const stageId of Object.keys(period.stages)) {
+      period.stages[stageId] = { status: 'COMPLETED', confirmedBy: 'u', confirmedAt: new Date() };
+    }
+    return period;
+  };
+
+  it('treats a legacy pause as reopenable', () => {
+    expect(isReopenablePeriod(legacyPaused())).toBe(true);
+    expect(isCascadeDemoted(legacyPaused())).toBe(false);
+  });
+
+  it('reopens to IN_PROGRESS, clearing the source and keeping earlier stages', () => {
+    const next = reopenPeriodInState(legacyPaused());
+
+    expect(next.status).toBe('IN_PROGRESS');
+    expect(next.reviewSourceStageId).toBeNull();
+    expect(next.stages.FINANCIAL_REPORTS?.status).toBe('PENDING');
+    expect(next.stages.CLOSE_PERIOD?.status).toBe('PENDING');
+    expect(next.stages.ACCOUNT_BALANCE?.status).toBe('COMPLETED');
   });
 });
 

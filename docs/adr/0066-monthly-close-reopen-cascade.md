@@ -28,10 +28,14 @@ periods regardless of status (rejected — `IN_PROGRESS`/`OPEN` periods have no
 finalized output to invalidate; their Financial Reports confirmation computes
 from corrected data).
 
-Consequences: the reopen guard accepts both `CLOSED` and cascade-demoted
-(`NEEDS_REVIEW` with `reviewSourceStageId = null`) periods, which is the
-marker distinguishing a cascade pause from a Completeness Check pause; the
-reopened period and its cascade demotions commit in a single Firestore batch,
-so the reopen is all-or-nothing; the Dashboard's "latest closed month" anchor
-temporarily falls back to the previous closed period until the reopened month
-is re-closed.
+Consequences: the reopen guard accepts both `CLOSED` and paused (`NEEDS_REVIEW`)
+periods; the reopened period and its cascade demotions commit in a single
+Firestore batch, so the reopen is all-or-nothing; the Dashboard's "latest closed
+month" anchor temporarily falls back to the previous closed period until the
+reopened month is re-closed.
+
+**修訂（ADR-0080）：** 就緒檢查不再是暫停來源後，原本的 guard 只接受 `CLOSED`
+與連鎖降級，帶 `reviewSourceStageId = COMPLETENESS_CHECK` 的 legacy 暫停反而
+不能重開，走錯沒有退路。現在任何 `NEEDS_REVIEW` 都可重開，legacy 暫停走與
+`CLOSED` 相同的分支（回到 `IN_PROGRESS`、只重設報表與關帳）。`reviewSourceStageId`
+降級為只讀的 legacy 標記，不再用來區分暫停種類。

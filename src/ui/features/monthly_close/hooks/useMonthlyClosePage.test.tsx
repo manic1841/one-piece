@@ -71,7 +71,12 @@ vi.mock('./useCloseStepRegistry', () => {
 function periodAwaitingProjectSettlement(): FinancialPeriod {
   const stages = initialStageStates();
   // PROJECT_SETTLEMENT is current once everything ahead of it in the walk is done.
-  const done = ['ACCOUNT_BALANCE', 'SECURITIES_TRADE', 'PORTFOLIO_CASH_FLOW'] as const;
+  const done = [
+    'ACCOUNT_BALANCE',
+    'SECURITIES_TRADE',
+    'PORTFOLIO_CASH_FLOW',
+    'DEBT_REPAYMENT',
+  ] as const;
   for (const stageId of done) {
     stages[stageId] = {
       status: 'COMPLETED',

@@ -21,7 +21,7 @@ export const useCloseStageChrome = ({
 } => ({
   actionLabel: confirming
     ? MONTHLY_CLOSE_LABELS.LOADING
-    : isReviewing
+    : isReviewing && isConfirmable
       ? MONTHLY_CLOSE_LABELS.RECONFIRM_ACTION
       : MONTHLY_CLOSE_LABELS.CONTINUE,
   canConfirm: !confirming && isConfirmable,

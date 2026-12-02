@@ -141,7 +141,7 @@ export class GetDashboardOverviewUseCase {
 
     if (!anchorReport) return { anchor: null, pulse: null, cashFlowSeries: [] };
 
-    const pulse = await this.buildPulse(householdId, auth, anchorReport.yearMonth, reports);
+    const pulse = await this.buildPulse(householdId, auth, anchorReport, reports);
     return {
       anchor: this.buildAnchor(anchorReport, balanceSheets),
       pulse,
@@ -152,9 +152,10 @@ export class GetDashboardOverviewUseCase {
   private async buildPulse(
     householdId: string,
     auth: AuthContext,
-    anchorYearMonth: string,
+    anchorReport: BalanceSheetReport,
     reports: FinancialReport[],
   ): Promise<DashboardPulse> {
+    const anchorYearMonth = anchorReport.yearMonth;
     const [year, month] = anchorYearMonth.split('-').map(Number);
     const cashFlow = reports
       .filter(isCashFlow)
@@ -203,13 +204,18 @@ export class GetDashboardOverviewUseCase {
       }
     }
 
+    // Cash and bank assets are unleveraged: they sit only in the denominator so the
+    // household leverage reflects the buffer against investment exposure.
+    const cash = anchorReport.data.assets.groups.cash?.total ?? 0;
+
     return {
       netCashFlow: cashFlow ? cashFlow.data.netCashChange : null,
       investmentReturn:
         snapshots.length > 0 && totalOpeningValue > 0
           ? (totalGain / totalOpeningValue) * 100
           : null,
-      investmentLeverage: netValue > 0 ? exposure / netValue : null,
+      investmentLeverage:
+        snapshots.length > 0 && netValue + cash > 0 ? exposure / (netValue + cash) : null,
       monthlyDebtPayment: debtPayments.length > 0 ? sumDebtPayments(debtPayments) : null,
       investmentGain: snapshots.length > 0 ? totalGain : null,
     };

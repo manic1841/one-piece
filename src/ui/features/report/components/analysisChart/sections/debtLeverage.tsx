@@ -8,7 +8,7 @@ import { AnalysisChart } from '../engine/AnalysisChart';
 import { type RenderChart } from '../engine/types';
 
 /**
- * 負債餘額柱、負債比折線、加權平均槓桿折線三層同節。槓桿層只在目前範圍
+ * 負債餘額柱、負債比折線、槓桿率折線三層同節。槓桿層只在目前範圍
  * 真的出現槓桿時存在；缺 snapshot 只讓槓桿線斷開。
  */
 export const debtLeverageChart: RenderChart = (vm, context) => (

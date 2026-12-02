@@ -418,7 +418,7 @@ Settings——Dashboard 由 header 品牌承擔、Settings 由 Avatar menu 承�
 Pixel Pet 是唯一主導航,不使用傳統 bottom nav 作為主 Navigator(所有權見 §6.1)。
 
 - **定位**:桌機固定右下角;行動版為 bottom sheet。
-- **命中區**:按鈕固定 44×44(觸控目標下限),底邊對齊 canvas 的 `anchor`(腳底),不是置中——角色 96px 高、由按鈕上緣外溢,置中會讓一半命中區落在腳下的空白。外框無底色,命中區放大不改變外觀。
+- **命中區**:按鈕固定 44×44(觸控目標下限),底邊對齊 canvas 的 `anchor`(腳底),不是置中——置中會讓一半命中區落在腳下的空白。角色 96px 高、由按鈕上緣外溢,但外溢的美術是 `pointer-events-none`,**不會擴大命中區**;可點範圍就是那個 44×44 方框,外框無底色。
 - **桌機**:click pet 展開 Navigator overlay(floating panel);hover 只做輕微反應,滑鼠移開 overlay **不**立即關閉(避免誤觸),由點擊外部或再點 pet 關閉。
 - **行動版**:tap pet 開啟 Navigator bottom sheet;再 tap pet 或 Close 關閉;不使用 hover。
 - **目的地**:清單內容、Dashboard 的 home 語意與 Quick Access 的獨立性見 §6.1 與 [ADR-0055](../adr/0055-pixel-pet-single-navigator-ownership.md);本節只定互動行為,不重述。
@@ -440,7 +440,7 @@ Pixel Pet 是唯一主導航,不使用傳統 bottom nav 作為主 Navigator(所�
 - reduced-motion 不輪替:停在 frame 0,換心情才重抽。
 - Facing 由 app 持有:**寵物全站預設朝左**,與 `authoredFacing` 相反時一律鏡像;`flipsFacing` 的動畫播畢時翻轉,該側只維持到下一個動畫,之後回到左(reduced-motion 時進場即翻、下次進場即回)。
 - 未綁定的情境、或 manifest 解析失敗時退回 emoji placeholder;單一動畫缺 sheet 只淘汰該動畫。
-- 以 `canvas` 尺寸 1:1 呈現、依 `canvas.anchor` 對位(`anchor` 必須落在 `canvas` 內,命中區懸在錨點的腳下);frame 0 為靜止姿勢,也是 reduced-motion 的落點。
+- 以 `canvas` 尺寸 1:1 呈現、依 `canvas.anchor` 對位(`anchor` 必須落在 `canvas` 內,命中區懸在錨點的腳下);美術本身不接事件,`canvas` 超出 44px 的部分不可點。frame 0 為靜止姿勢,也是 reduced-motion 的落點。
 - 單張 sheet 不能超過瀏覽器單邊點陣上限 16,384px:超過就整張被降採樣,1:1 的像素格會壞。長條以 `16,384 ÷ canvas.width` 為一頁切片繪製,維持 1:1;上限常數只在 `petManifest.ts`,不重複。
 - 素材入 repo 前必須先由 sprite-forge 匯出,手寫的 png 目錄不再可讀;repo 內的 manifest 允許暫時不封閉(未綁定的情境走 placeholder),正式素材仍以 closed export 為準。`petManifest.contract.test.ts` 對實際出貨的 manifest 驗證上列規則。
 

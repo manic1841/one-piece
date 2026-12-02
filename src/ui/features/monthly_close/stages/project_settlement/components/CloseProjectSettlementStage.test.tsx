@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DRIFT_STATUS } from '@/domains/drift/schemas';
 import { MONTHLY_CLOSE_LABELS } from '@/ui/constants/monthlyClose';
 
 import { CloseProjectSettlementStage } from './CloseProjectSettlementStage';
@@ -14,6 +15,7 @@ const rows = [
     income: 5000,
     expense: 3000,
     closingBalance: 2000,
+    drift: null,
   },
   {
     projectId: 'p-2',
@@ -23,6 +25,7 @@ const rows = [
     income: 0,
     expense: 0,
     closingBalance: 0,
+    drift: null,
   },
 ];
 
@@ -67,6 +70,31 @@ describe('CloseProjectSettlementStage', () => {
     renderStage();
 
     expect(screen.getAllByText(MONTHLY_CLOSE_LABELS.UNSETTLED).length).toBe(2);
+  });
+
+  it('shows the persisted -> preview delta and the overwrite caption for a stale row', () => {
+    const staleRow = {
+      ...rows[0]!,
+      drift: {
+        openingBalance: { amount: 1000, previousAmount: null, status: DRIFT_STATUS.UNCHANGED },
+        income: { amount: 5000, previousAmount: null, status: DRIFT_STATUS.UNCHANGED },
+        expense: { amount: 3000, previousAmount: 0, status: DRIFT_STATUS.CHANGED },
+        closingBalance: { amount: 2000, previousAmount: 5000, status: DRIFT_STATUS.CHANGED },
+      },
+    };
+
+    renderStage({ settlements: [staleRow] });
+
+    expect(screen.getAllByText('NT$0 -> NT$3,000').length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText(MONTHLY_CLOSE_LABELS.PROJECT_STALE_CAPTION).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it('omits the caption when nothing drifted', () => {
+    renderStage();
+
+    expect(screen.queryByText(MONTHLY_CLOSE_LABELS.PROJECT_STALE_CAPTION)).not.toBeInTheDocument();
   });
 
   it('renders an empty state when there are no projects', () => {

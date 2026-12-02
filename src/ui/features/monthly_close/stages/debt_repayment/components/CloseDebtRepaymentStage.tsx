@@ -74,7 +74,6 @@ export const CloseDebtRepaymentStage: React.FC<CloseDebtRepaymentStageProps> = (
       isReviewing={isReviewing}
       isConfirmable={isConfirmable}
       isReadOnly={isReadOnly}
-      showActions
       onConfirm={onConfirm}
       onBackToCurrent={onBackToCurrent}
     >

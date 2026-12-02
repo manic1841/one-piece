@@ -337,13 +337,6 @@ describe('monthlyCloseWorkflowUseCase — emulator integration', () => {
     expect(portfolioSnapshot.exists()).toBe(true);
     expect(portfolioSnapshot.data()?.cashFlow).toEqual({ deposits: amount, withdrawals: 0 });
 
-    // PROJECT_SETTLEMENT creates a project snapshot for March 2026.
-    await confirmStage('PROJECT_SETTLEMENT', {});
-    const projectSnapshot = await getDoc(
-      doc(db, 'households', householdId, 'projects', projectId, 'snapshots', yearMonth),
-    );
-    expect(projectSnapshot.exists()).toBe(true);
-
     // DEBT_REPAYMENT creates the atomic repayment artifacts for the loan paid
     // in month (transaction, snapshot, and currentBalance update), plus the
     // zero-payment snapshot for the watched loan with no repayment.
@@ -466,6 +459,59 @@ describe('monthlyCloseWorkflowUseCase — emulator integration', () => {
     expect(cleared.clearedSnapshot.data()?.principalPaid).toBe(0);
     expect(cleared.clearedSnapshot.data()?.interestPaid).toBe(0);
     expect(cleared.clearedAccount.data()?.currentBalance).toBe(1_200_000);
+
+    // PROJECT_SETTLEMENT creates a project snapshot for March 2026. With the
+    // month's repayment cleared it carries no expense.
+    await confirmStage('PROJECT_SETTLEMENT', {});
+    const projectSnapshotPath = doc(
+      db,
+      'households',
+      householdId,
+      'projects',
+      projectId,
+      'snapshots',
+      yearMonth,
+    );
+    expect((await getDoc(projectSnapshotPath)).data()?.expense).toBe(0);
+
+    // #382: a later repayment is absorbed by re-confirming the completed
+    // project stage — the snapshot is overwritten in place, not duplicated.
+    await confirmStage('DEBT_REPAYMENT', {
+      repayments: [
+        {
+          debtAccountId: loanId,
+          totalPayment: 35_000,
+          date: new Date(2026, 2, 5),
+          projectId,
+        },
+      ],
+    });
+    await confirmStage('PROJECT_SETTLEMENT', {});
+    const reabsorbed = await withFreshReader(async (reabsorbedReaderDb) => ({
+      snapshot: await getDoc(
+        doc(
+          reabsorbedReaderDb,
+          'households',
+          householdId,
+          'projects',
+          projectId,
+          'snapshots',
+          yearMonth,
+        ),
+      ),
+      snapshots: await getDocsFromServer(
+        collection(
+          reabsorbedReaderDb,
+          'households',
+          householdId,
+          'projects',
+          projectId,
+          'snapshots',
+        ),
+      ),
+    }));
+    expect(reabsorbed.snapshot.data()?.expense).toBe(35_000);
+    expect(reabsorbed.snapshots.docs).toHaveLength(1);
 
     // COMPLETENESS_CHECK no longer pauses on zero activity (ADR-0080): with no
     // watch list there is nothing to infer, so the stage completes directly.

@@ -15,6 +15,16 @@ export const formatYearMonthTitle = (yearMonth: string): string => {
   return `${year} 年 ${Number(month)} 月`;
 };
 
+/**
+ * Stages whose data an earlier stage reads. Order alone does not express this:
+ * a project snapshot sums the month's debt repayments, so a later repayment
+ * makes an already-confirmed project stage stale even though it sits further
+ * down the walk (#382).
+ */
+const UPSTREAM_DEPENDENCIES: Partial<Record<CloseStageId, readonly CloseStageId[]>> = {
+  PROJECT_SETTLEMENT: ['DEBT_REPAYMENT'],
+};
+
 export const mapPeriodToPageVM = (period: FinancialPeriod): MonthlyClosePageVM => {
   const confirmedAtOf = (stageId: CloseStageId): Date | null => {
     const at = period.stages[stageId]?.confirmedAt;
@@ -24,16 +34,19 @@ export const mapPeriodToPageVM = (period: FinancialPeriod): MonthlyClosePageVM =
   const stages: CloseStageItemVM[] = CLOSE_STAGE_ORDER.map((stageId, index) => {
     const stageState = period.stages[stageId];
     const isCompleted = stageState?.status === 'COMPLETED';
-    // Derived staleness: a completed stage confirmed before a later completed
-    // stage needs reconfirmation after upstream data changes. No stored state.
+    // Derived staleness: a completed stage needs reconfirmation when something
+    // it reads was confirmed after it — an earlier stage or a declared upstream
+    // dependency. A normal in-order walk leaves nothing stale. No stored state.
     const stageConfirmedAt = confirmedAtOf(stageId);
     const isStale =
       isCompleted &&
       stageConfirmedAt !== null &&
-      CLOSE_STAGE_ORDER.slice(index + 1).some((laterId) => {
-        const laterAt = confirmedAtOf(laterId);
-        return laterAt !== null && laterAt < stageConfirmedAt;
-      });
+      [...CLOSE_STAGE_ORDER.slice(0, index), ...(UPSTREAM_DEPENDENCIES[stageId] ?? [])].some(
+        (upstreamId) => {
+          const upstreamAt = confirmedAtOf(upstreamId);
+          return upstreamAt !== null && upstreamAt > stageConfirmedAt;
+        },
+      );
     return {
       stageId,
       label: CLOSE_STAGE_LABELS[stageId],
