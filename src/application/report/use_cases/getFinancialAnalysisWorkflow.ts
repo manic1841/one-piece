@@ -67,7 +67,7 @@ export interface DebtLeveragePoint extends AnalysisPointBase {
   assetsTotal: number;
   /** Null when total assets are not positive. */
   debtRatio: number | null;
-  /** Household market-value weighted leverage; null when the month's snapshots are incomplete. */
+  /** Investment exposure ÷ (investment market value + cash); null when snapshots are incomplete. */
   leverage: number | null;
 }
 
@@ -280,6 +280,9 @@ export class GetFinancialAnalysisWorkflow {
         const month = snapshotsByMonth.get(monthCode(report.yearMonth));
         const assetsTotal = report.data.assets.total;
         const liabilities = report.data.liabilities.total;
+        // Cash and bank assets are unleveraged and sit only in the denominator.
+        const cash = report.data.assets.groups.cash?.total ?? 0;
+        const denominator = (month?.marketValue ?? 0) + cash;
         return {
           yearMonth: report.yearMonth,
           closed,
@@ -289,8 +292,8 @@ export class GetFinancialAnalysisWorkflow {
           leverage:
             month !== undefined &&
             completeMonths.has(monthCode(report.yearMonth)) &&
-            month.marketValue > 0
-              ? month.exposure / month.marketValue
+            denominator > 0
+              ? month.exposure / denominator
               : null,
         };
       },

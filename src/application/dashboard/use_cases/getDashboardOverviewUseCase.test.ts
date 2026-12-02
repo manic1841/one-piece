@@ -302,7 +302,7 @@ describe('GetDashboardOverviewUseCase', () => {
     expect(result.anchor).toBeNull();
   });
 
-  it('assembles the four anchored pulse metrics', async () => {
+  it('assembles the anchored pulse metrics, with cash lowering the leverage ratio', async () => {
     listReportsMock.mockResolvedValue([
       buildBalanceSheet('2026-08', 600, 150),
       buildCashFlow('2026-08', -12300),
@@ -355,7 +355,8 @@ describe('GetDashboardOverviewUseCase', () => {
     expect(result.pulse).not.toBeNull();
     expect(result.pulse?.netCashFlow).toBe(-12300);
     expect(result.pulse?.investmentReturn).toBeCloseTo(4.21, 2);
-    expect(result.pulse?.investmentLeverage).toBeCloseTo(2.0, 5);
+    // 40,000 exposure ÷ (20,000 market value + 600 cash).
+    expect(result.pulse?.investmentLeverage).toBeCloseTo(1.9417, 4);
     expect(result.pulse?.monthlyDebtPayment).toBe(13500);
     expect(listDebtPaymentsMock).toHaveBeenCalledWith(
       'household-1',

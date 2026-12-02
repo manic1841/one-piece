@@ -368,7 +368,7 @@ describe('getFinancialAnalysisWorkflow', () => {
     expect(result.debtLeveragePoints.map((point) => point.closed)).toEqual([true, false]);
   });
 
-  it('computes the debt ratio and the market-value weighted leverage', async () => {
+  it('computes the debt ratio and the leverage ratio', async () => {
     listPortfoliosMock.mockResolvedValue([{ id: 'p1' }]);
     listSnapshotsMock.mockResolvedValue([
       snapshot(2026, 1, 0, 0, [{ marketValue: 100, leverage: 2 }, { marketValue: 100 }]),
@@ -391,6 +391,21 @@ describe('getFinancialAnalysisWorkflow', () => {
     // A month without a snapshot keeps its debt data and only breaks the leverage line.
     expect(result.debtLeveragePoints[1]?.leverage).toBeNull();
     expect(result.debtLeveragePoints[1]?.debtRatio).toBeCloseTo(10);
+  });
+
+  it('adds the cash group to the leverage denominator', async () => {
+    listPortfoliosMock.mockResolvedValue([{ id: 'p1' }]);
+    listSnapshotsMock.mockResolvedValue([
+      snapshot(2026, 1, 0, 0, [{ marketValue: 100, leverage: 2 }]),
+    ]);
+    listReportsMock.mockResolvedValue([
+      buildBalanceSheetReport('2026-01', 1000, 100, { cash: 100 }),
+    ]);
+
+    const result = await run();
+
+    // 200 exposure ÷ (100 market value + 100 cash).
+    expect(result.debtLeveragePoints[0]?.leverage).toBeCloseTo(1);
   });
 
   it('averages the month and the two before it into the cash coverage', async () => {
