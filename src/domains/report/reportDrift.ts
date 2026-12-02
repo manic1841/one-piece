@@ -1,4 +1,12 @@
 import {
+  DRIFT_STATUS,
+  diffAmount,
+  type DriftAmount,
+  type DriftStatus,
+  unchangedAmount,
+} from '@/domains/drift/schemas';
+
+import {
   type BalanceSheetData,
   type BalanceSheetGroup,
   type CashFlowData,
@@ -13,33 +21,13 @@ import {
  *
  * The functions are pure: no React, no I/O. The UI renders the preview values
  * and surfaces the annotations; the comparison rules live here.
+ *
+ * The generic vocabulary (`DRIFT_STATUS`, `DriftAmount`, `diffAmount`) lives in
+ * `@/domains/drift/schemas` so other preview-vs-persisted surfaces share it;
+ * the report-shaped comparison stays here.
  */
 
-export const DRIFT_STATUS = {
-  /** The row exists on both sides with the same amount. */
-  UNCHANGED: 'UNCHANGED',
-  /** Same row on both sides, different amount. */
-  CHANGED: 'CHANGED',
-  /** The preview has the row, the persisted report does not. */
-  ADDED: 'ADDED',
-  /** The persisted report has the row, the preview does not. */
-  REMOVED: 'REMOVED',
-  /** A parent row whose child row set changed (a child was added or removed). */
-  RESTRUCTURED: 'RESTRUCTURED',
-} as const;
-export type DriftStatus = (typeof DRIFT_STATUS)[keyof typeof DRIFT_STATUS];
-
-/** A single compared figure: the preview value plus what it drifted from. */
-export interface DriftAmount {
-  /** The value to render (the preview value). */
-  amount: number;
-  /**
-   * The persisted value to show before the arrow, or `null` when the row is
-   * new (rendered as `0 -> amount`) or when the amounts are equal.
-   */
-  previousAmount: number | null;
-  status: DriftStatus;
-}
+export { DRIFT_STATUS, type DriftStatus, type DriftAmount, diffAmount };
 
 /** A compared statement row, carrying its (optional) nested sub-items. */
 export interface DriftItem extends DriftAmount {
@@ -93,18 +81,6 @@ interface SourceItem {
   amount: number;
   subItems?: SourceItem[];
 }
-
-const unchangedAmount = (amount: number): DriftAmount => ({
-  amount,
-  previousAmount: null,
-  status: DRIFT_STATUS.UNCHANGED,
-});
-
-/** Compare two figures. Equal amounts are unchanged, otherwise the preview wins. */
-export const diffAmount = (preview: number, persisted: number): DriftAmount =>
-  preview === persisted
-    ? unchangedAmount(preview)
-    : { amount: preview, previousAmount: persisted, status: DRIFT_STATUS.CHANGED };
 
 const unchangedItem = (item: SourceItem): DriftItem => ({
   code: item.code,
