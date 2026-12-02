@@ -57,7 +57,6 @@ export const CloseAccountBalanceStage: React.FC<CloseAccountBalanceStageProps> =
     isReviewing={isReviewing}
     isConfirmable={isConfirmable}
     isReadOnly={isReadOnly}
-    showActions
     onConfirm={onConfirm}
     onBackToCurrent={onBackToCurrent}
   >

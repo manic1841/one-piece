@@ -22,7 +22,7 @@ interface CloseReadinessCheckProps {
   isReviewing: boolean;
   /** While paused, only the walk position's confirm button is enabled (ADR-0070). */
   isConfirmable: boolean;
-  /** A closed or cascade-demoted period hides the confirm action. */
+  /** A CLOSED period hides the confirm action; a cascade-demoted one still confirms. */
   isReadOnly: boolean;
 }
 

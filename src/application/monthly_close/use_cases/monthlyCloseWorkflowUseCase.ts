@@ -76,10 +76,12 @@ export class MonthlyCloseWorkflowUseCase {
   }
 
   /**
-   * Reopen (ADR-0066): a closed or cascade-demoted period's finalize decision
-   * is withdrawn, its Financial Reports and Close Period stages reset to
-   * PENDING, and later closed periods are demoted to NEEDS_REVIEW because they
-   * may rest on pre-correction history. Guards run before any side effect.
+   * Reopen (ADR-0066): a closed or paused period's finalize decision is
+   * withdrawn, its Financial Reports and Close Period stages reset to PENDING,
+   * and later closed periods are demoted to NEEDS_REVIEW because they may rest
+   * on pre-correction history. A pause carrying a legacy review source
+   * (ADR-0080) reopens like a closed period; a cascade-demoted one resets the
+   * whole walk. Guards run before any side effect.
    */
   async reopen(request: MonthlyCloseStartRequest): Promise<FinancialPeriod> {
     const { householdId, yearMonth, userEmail, auth } = request;
@@ -95,7 +97,7 @@ export class MonthlyCloseWorkflowUseCase {
     if (!isReopenablePeriod(current)) {
       throw new MonthlyCloseCommandError(
         MonthlyCloseCommandErrorCode.PERIOD_NOT_REOPENABLE,
-        'only a closed or cascade-demoted period can be reopened',
+        'only a closed or paused period can be reopened',
       );
     }
 

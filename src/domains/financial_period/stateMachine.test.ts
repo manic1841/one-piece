@@ -5,6 +5,8 @@ import {
   closePeriodInState,
   completedStageCount,
   confirmStageInState,
+  isCascadeDemoted,
+  isReopenablePeriod,
   isStageCompleted,
   reconfirmStageInState,
   reopenPeriodInState,
@@ -313,6 +315,34 @@ describe('reopenPeriodInState — cascade branch', () => {
 
   it('rejects reopening an in-progress period', () => {
     expect(() => reopenPeriodInState(basePeriod())).toThrow(FinancialPeriodStateError);
+  });
+});
+
+describe('reopenPeriodInState — legacy review-source pause (ADR-0080)', () => {
+  const legacyPaused = () => {
+    const period = basePeriod({
+      status: 'NEEDS_REVIEW',
+      reviewSourceStageId: 'COMPLETENESS_CHECK',
+    });
+    for (const stageId of Object.keys(period.stages)) {
+      period.stages[stageId] = { status: 'COMPLETED', confirmedBy: 'u', confirmedAt: new Date() };
+    }
+    return period;
+  };
+
+  it('treats a legacy pause as reopenable', () => {
+    expect(isReopenablePeriod(legacyPaused())).toBe(true);
+    expect(isCascadeDemoted(legacyPaused())).toBe(false);
+  });
+
+  it('reopens to IN_PROGRESS, clearing the source and keeping earlier stages', () => {
+    const next = reopenPeriodInState(legacyPaused());
+
+    expect(next.status).toBe('IN_PROGRESS');
+    expect(next.reviewSourceStageId).toBeNull();
+    expect(next.stages.FINANCIAL_REPORTS?.status).toBe('PENDING');
+    expect(next.stages.CLOSE_PERIOD?.status).toBe('PENDING');
+    expect(next.stages.ACCOUNT_BALANCE?.status).toBe('COMPLETED');
   });
 });
 

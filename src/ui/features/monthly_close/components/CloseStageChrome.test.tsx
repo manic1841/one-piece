@@ -13,7 +13,6 @@ describe('CloseStageChrome', () => {
         confirming={false}
         isConfirmable
         isReadOnly={false}
-        showActions
         onConfirm={() => undefined}
       >
         <p>evidence slot</p>
@@ -36,7 +35,6 @@ describe('CloseStageChrome', () => {
         confirming
         isConfirmable
         isReadOnly={false}
-        showActions
         onConfirm={() => undefined}
       >
         <p>evidence slot</p>
@@ -54,7 +52,6 @@ describe('CloseStageChrome', () => {
         confirming={false}
         isConfirmable={false}
         isReadOnly={false}
-        showActions
         onConfirm={() => undefined}
       >
         <p>evidence slot</p>
@@ -75,7 +72,6 @@ describe('CloseStageChrome', () => {
         isReviewing
         isConfirmable
         isReadOnly={false}
-        showActions
         onConfirm={onConfirm}
         onBackToCurrent={onBackToCurrent}
       >
@@ -104,7 +100,6 @@ describe('CloseStageChrome', () => {
         isReviewing
         isConfirmable={false}
         isReadOnly={false}
-        showActions
         onConfirm={() => undefined}
         onBackToCurrent={() => undefined}
       >
@@ -115,32 +110,13 @@ describe('CloseStageChrome', () => {
     expect(screen.getByRole('button', { name: 'CONTINUE →' })).toBeDisabled();
   });
 
-  it('hides the action bar when actions are hidden', () => {
+  it('hides the action bar in a read-only period', () => {
     render(
       <CloseStageChrome
         stepText="05 債務還款"
         progressText="05 / 08"
         confirming={false}
         isConfirmable
-        showActions={false}
-        isReadOnly={false}
-        onConfirm={() => undefined}
-      >
-        <p>evidence slot</p>
-      </CloseStageChrome>,
-    );
-
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-  });
-
-  it('hides the action bar in a read-only period even when actions are shown', () => {
-    render(
-      <CloseStageChrome
-        stepText="05 債務還款"
-        progressText="05 / 08"
-        confirming={false}
-        isConfirmable
-        showActions
         isReadOnly
         onConfirm={() => undefined}
       >

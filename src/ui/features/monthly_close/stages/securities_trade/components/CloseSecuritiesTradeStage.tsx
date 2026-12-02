@@ -75,7 +75,6 @@ export const CloseSecuritiesTradeStage: React.FC<CloseSecuritiesTradeStageProps>
       isReviewing={isReviewing}
       isConfirmable={isConfirmable}
       isReadOnly={isReadOnly}
-      showActions
       onConfirm={onConfirm}
       onBackToCurrent={onBackToCurrent}
     >

@@ -103,7 +103,6 @@ export const CloseProjectSettlementStage: React.FC<CloseProjectSettlementStagePr
     isReviewing={isReviewing}
     isConfirmable={isConfirmable}
     isReadOnly={isReadOnly}
-    showActions
     onConfirm={onConfirm}
     onBackToCurrent={onBackToCurrent}
   >

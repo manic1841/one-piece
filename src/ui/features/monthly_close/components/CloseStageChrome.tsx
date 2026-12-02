@@ -14,10 +14,8 @@ interface CloseStageChromeProps {
   isReviewing?: boolean;
   /** While paused, only the walk position's confirm button is enabled (ADR-0070). */
   isConfirmable: boolean;
-  /** Closed periods render read-only: the action bar is hidden. */
+  /** Only CLOSED periods render read-only: the action bar is hidden. */
   isReadOnly: boolean;
-  /** Closed periods hide the action bar entirely. */
-  showActions: boolean;
   onConfirm: () => void;
   onBackToCurrent?: () => void;
   children: React.ReactNode;
@@ -37,7 +35,6 @@ export const CloseStageChrome: React.FC<CloseStageChromeProps> = ({
   isReviewing = false,
   isConfirmable,
   isReadOnly,
-  showActions,
   onConfirm,
   onBackToCurrent,
   children,
@@ -47,8 +44,6 @@ export const CloseStageChrome: React.FC<CloseStageChromeProps> = ({
     isReviewing,
     isConfirmable,
   });
-
-  const showActionBar = showActions && !isReadOnly;
 
   return (
     <section className="space-y-3 pt-4">
@@ -70,7 +65,7 @@ export const CloseStageChrome: React.FC<CloseStageChromeProps> = ({
           a stack of equal blocks. */}
       <div className="space-y-3 pt-2">{children}</div>
 
-      {showActionBar && (
+      {!isReadOnly && (
         /* `pb`/`pr` keep the fixed pet off the button on phones and desktops. */
         <div className="flex flex-col-reverse items-stretch gap-3 border-t border-border pt-[26px] pb-16 pr-20 sm:flex-row sm:items-center sm:justify-end md:pb-0 md:pr-24">
           {isReviewing && onBackToCurrent && (

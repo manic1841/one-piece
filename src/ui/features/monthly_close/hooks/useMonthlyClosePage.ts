@@ -12,7 +12,6 @@ import { listProjectsUseCase } from '@/application/project/use_cases/listProject
 import { type Account } from '@/domains/account/types/account';
 import { type DebtAccount } from '@/domains/debt/schemas';
 import { type CloseStageId, type FinancialPeriod } from '@/domains/financial_period/schemas';
-import { isReconfirmableStage } from '@/domains/financial_period/stateMachine';
 import { type Portfolio } from '@/domains/portfolio/schemas';
 import { type Project } from '@/domains/project/schemas';
 import { useConfirm } from '@/ui/components/confirm/useConfirm';
@@ -22,6 +21,7 @@ import {
   useCloseStepRegistry,
 } from '@/ui/features/monthly_close/hooks/useCloseStepRegistry';
 import {
+  isStageConfirmable,
   resolveDisplayedStageId,
   resolveGoToResetRange,
   resolveNextStageId,
@@ -219,9 +219,8 @@ export const useMonthlyClosePage = ({
   });
   const displayedStage = pageVM.stages.find((stage) => stage.stageId === displayedStageId) ?? null;
   // Only CLOSED is read-only; a cascade-demoted period keeps a full recovery walk (ADR-0066).
-  const isReadOnlyPeriod = pageVM.isClosed;
   const isReviewing =
-    !isReadOnlyPeriod && displayedStageId !== null && displayedStageId !== currentStageId;
+    !pageVM.isClosed && displayedStageId !== null && displayedStageId !== currentStageId;
 
   const positionText = resolvePositionText(
     pageVM.stages,
@@ -262,10 +261,11 @@ export const useMonthlyClosePage = ({
   // Reopen withdraws the finalize decision behind a confirmation (ADR-0066).
   const handleReopen = async () => {
     const confirmed = await confirm({
-      title:
-        period.status === 'CLOSED'
-          ? MONTHLY_CLOSE_LABELS.REOPENED_TITLE
-          : MONTHLY_CLOSE_LABELS.REOPENED_BANNER,
+      title: pageVM.isClosed
+        ? MONTHLY_CLOSE_LABELS.REOPENED_TITLE
+        : pageVM.isCascadeDemoted
+          ? MONTHLY_CLOSE_LABELS.REOPENED_BANNER
+          : MONTHLY_CLOSE_LABELS.REOPENED_PAUSED_TITLE,
       context: MONTHLY_CLOSE_LABELS.REOPENED_CONTEXT,
       consequence: MONTHLY_CLOSE_LABELS.REOPENED_CONSEQUENCE,
       confirmLabel: MONTHLY_CLOSE_LABELS.REOPEN_CONFIRM,
@@ -297,9 +297,6 @@ export const useMonthlyClosePage = ({
   };
 
   // Only the walk position may be confirmed; a paused period is held at the review stage.
-  const isWalkPositionStage = (stageId: CloseStageId) =>
-    pageVM.isPaused ? stageId === currentStageId : true;
-
   const stageContext: CloseStepContext = {
     stepText: displayedStepText ?? positionText,
     progressText: positionText,
@@ -307,12 +304,13 @@ export const useMonthlyClosePage = ({
     confirming: displayedStage ? confirmingStageId === displayedStage.stageId : false,
     // Completed stages are only confirmable when their key overwrites; the
     // button's presence mirrors the backend's re-confirm rule (#382).
-    isConfirmable: displayedStage
-      ? !isReadOnlyPeriod &&
-        isWalkPositionStage(displayedStage.stageId) &&
-        (!displayedStage.isCompleted || isReconfirmableStage(displayedStage.stageId))
-      : false,
-    isReadOnly: isReadOnlyPeriod,
+    isConfirmable: isStageConfirmable({
+      isClosed: pageVM.isClosed,
+      isPaused: pageVM.isPaused,
+      currentStageId,
+      stage: displayedStage,
+    }),
+    isReadOnly: pageVM.isClosed,
     isReviewing,
     // Render only runs for the displayed stage, so every confirm is the same call.
     onConfirm: () => {

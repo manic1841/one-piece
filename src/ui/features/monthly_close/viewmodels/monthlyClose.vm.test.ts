@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { CLOSE_STAGE_IDS } from '@/domains/financial_period/schemas';
 
 import {
+  type ConfirmableStageTarget,
+  isStageConfirmable,
   resolveDisplayedStageId,
   resolveGoToResetRange,
   resolveNextStageId,
@@ -127,5 +129,70 @@ describe('resolveNextStageId', () => {
 
   it('returns null when there is no displayed stage', () => {
     expect(resolveNextStageId(null)).toBeNull();
+  });
+});
+
+describe('isStageConfirmable', () => {
+  const target = (overrides: Partial<ConfirmableStageTarget> = {}): ConfirmableStageTarget => ({
+    isClosed: false,
+    isPaused: false,
+    currentStageId: 'ACCOUNT_BALANCE',
+    stage: { stageId: 'ACCOUNT_BALANCE', isCompleted: false },
+    ...overrides,
+  });
+
+  it('offers confirm on the pending walk position', () => {
+    expect(isStageConfirmable(target())).toBe(true);
+  });
+
+  it('refuses every stage on a closed period', () => {
+    expect(
+      isStageConfirmable(
+        target({ isClosed: true, stage: { stageId: 'ACCOUNT_BALANCE', isCompleted: true } }),
+      ),
+    ).toBe(false);
+  });
+
+  it('refuses when there is no displayed stage', () => {
+    expect(isStageConfirmable(target({ stage: null }))).toBe(false);
+  });
+
+  it('while paused, refuses a stage that is not the walk position', () => {
+    expect(
+      isStageConfirmable(
+        target({
+          isPaused: true,
+          currentStageId: 'ACCOUNT_BALANCE',
+          stage: { stageId: 'DEBT_REPAYMENT', isCompleted: true },
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it('while paused, still offers the walk position', () => {
+    expect(isStageConfirmable(target({ isPaused: true }))).toBe(true);
+  });
+
+  it('refuses a completed stage whose confirm writes nothing (COMPLETENESS_CHECK)', () => {
+    expect(
+      isStageConfirmable(target({ stage: { stageId: 'COMPLETENESS_CHECK', isCompleted: true } })),
+    ).toBe(false);
+  });
+
+  it('re-offers a completed stage whose confirm overwrites the same key', () => {
+    expect(
+      isStageConfirmable(target({ stage: { stageId: 'ACCOUNT_BALANCE', isCompleted: true } })),
+    ).toBe(true);
+  });
+
+  it('allows out-of-order confirm outside a pause', () => {
+    expect(
+      isStageConfirmable(
+        target({
+          currentStageId: 'ACCOUNT_BALANCE',
+          stage: { stageId: 'PROJECT_SETTLEMENT', isCompleted: false },
+        }),
+      ),
+    ).toBe(true);
   });
 });

@@ -42,7 +42,7 @@ export interface CloseStepContext {
   confirming: boolean;
   /** While paused, only the walk position's confirm button is enabled (ADR-0070). */
   isConfirmable: boolean;
-  /** A closed or cascade-demoted period renders read-only: no confirm bar, no inputs. */
+  /** Only a CLOSED period renders read-only: no confirm bar, no inputs. A cascade-demoted one keeps a full recovery walk (ADR-0066, ADR-0070). */
   isReadOnly: boolean;
   isReviewing: boolean;
   /** Navigation commands: the page owns where the walk goes, stages only ask. */

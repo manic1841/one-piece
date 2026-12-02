@@ -181,24 +181,31 @@ export const completedStageCount = (period: FinancialPeriod): number =>
 export const isCascadeDemoted = (period: FinancialPeriod): boolean =>
   period.status === 'NEEDS_REVIEW' && period.reviewSourceStageId === null;
 
-/** Reopenable (ADR-0066): a closed period or a cascade-demoted one. */
+/**
+ * Reopenable (ADR-0066): a closed period or any paused one. A pause carrying a
+ * legacy `reviewSourceStageId` (ADR-0080) is reopenable too — before this the
+ * only route out of such a period was finishing it.
+ */
 export const isReopenablePeriod = (period: FinancialPeriod): boolean =>
-  period.status === 'CLOSED' || isCascadeDemoted(period);
+  period.status === 'CLOSED' || period.status === 'NEEDS_REVIEW';
 
 /**
  * Reopen (ADR-0066): withdraw the finalize decision while keeping earlier stage
  * work. A CLOSED period reopens to IN_PROGRESS with Financial Reports and Close
  * Period reset to PENDING so the reports are regenerated and the period is
  * re-closed through normal confirmation; the rest of the completed stages stay
- * as-is. A cascade-demoted one (NEEDS_REVIEW with reviewSourceStageId = null)
- * resets every stage to PENDING and stays NEEDS_REVIEW: the demotion means the
- * later close may rest on pre-correction history, so recovery is a full walk.
+ * as-is. A pause carrying a legacy review source (ADR-0080) takes the same
+ * branch as a closed period, since it is a single-stage pause rather than a
+ * demotion. Only a cascade-demoted one (NEEDS_REVIEW with
+ * reviewSourceStageId = null) resets every stage to PENDING and stays
+ * NEEDS_REVIEW: the demotion means the later close may rest on pre-correction
+ * history, so recovery is a full walk.
  */
 export const reopenPeriodInState = (period: FinancialPeriod): FinancialPeriod => {
   if (!isReopenablePeriod(period)) {
     throw new FinancialPeriodStateError(
       'PERIOD_NOT_REOPENABLE',
-      'only a closed or cascade-demoted period can be reopened',
+      'only a closed or paused period can be reopened',
     );
   }
 

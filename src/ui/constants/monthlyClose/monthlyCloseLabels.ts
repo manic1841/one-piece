@@ -101,6 +101,7 @@ export const MONTHLY_CLOSE_LABELS = {
   NEEDS_REVIEW: 'NEEDS REVIEW',
   NEEDS_RECONFIRM: 'NEEDS RECONFIRM',
   REOPENED_TITLE: '此期間已經關帳',
+  REOPENED_PAUSED_TITLE: '此期間待審閱',
   REOPENED_CONTEXT:
     '已關帳的期間重新開啟後，關帳決定會被撤回；既有報表保留作為比對基準，需重新檢視並重新產生報表後才能重新關帳。',
   REOPENED_CONSEQUENCE: '此期間之後所有已關帳的期間也會改為待審閱（NEEDS REVIEW）。',

@@ -275,6 +275,24 @@ describe('MonthlyCloseWorkflowUseCase.reopen', () => {
     expect(reopened.stages.ACCOUNT_BALANCE?.status).toBe('PENDING');
   });
 
+  it('reopens a legacy review-source pause like a closed period', async () => {
+    let legacy = basePeriod({ status: 'NEEDS_REVIEW', reviewSourceStageId: 'COMPLETENESS_CHECK' });
+    for (const stageId of ['ACCOUNT_BALANCE', 'FINANCIAL_REPORTS', 'CLOSE_PERIOD'] as const) {
+      legacy = completeStage(legacy, stageId);
+    }
+    vi.mocked(getFinancialPeriodUseCase.execute).mockResolvedValue(legacy);
+    vi.mocked(listFinancialPeriodsUseCase.execute).mockResolvedValue([]);
+
+    const reopened = await useCase.reopen(REQUEST_BASE);
+
+    // Same branch as CLOSED: earlier work is kept, only the last two reset.
+    expect(reopened.status).toBe('IN_PROGRESS');
+    expect(reopened.reviewSourceStageId).toBeNull();
+    expect(reopened.stages.ACCOUNT_BALANCE?.status).toBe('COMPLETED');
+    expect(reopened.stages.FINANCIAL_REPORTS?.status).toBe('PENDING');
+    expect(reopened.stages.CLOSE_PERIOD?.status).toBe('PENDING');
+  });
+
   it('rejects reopening a period that has not started', async () => {
     vi.mocked(getFinancialPeriodUseCase.execute).mockResolvedValue(null);
 

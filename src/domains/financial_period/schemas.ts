@@ -46,6 +46,12 @@ export const FinancialPeriodCreateSchema = z.object({
     .refine((stages) => Object.keys(stages).every((stageId) => CLOSE_STAGE_IDS_SET.has(stageId)), {
       message: 'stages contain unknown stage IDs',
     }),
+  /**
+   * Legacy pause origin (ADR-0080 §17-18). New pauses are always cascade
+   * demotions with a null value; only pre-ADR-0080 records still carry
+   * `COMPLETENESS_CHECK`, which confirms back to IN_PROGRESS. The optional
+   * nullable shape stays so old documents keep parsing.
+   */
   reviewSourceStageId: z.enum(CLOSE_STAGE_IDS).nullable().optional(),
 });
 export type FinancialPeriodCreate = z.infer<typeof FinancialPeriodCreateSchema>;

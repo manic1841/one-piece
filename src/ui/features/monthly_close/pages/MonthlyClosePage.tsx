@@ -41,8 +41,9 @@ export const MonthlyClosePage: React.FC<MonthlyClosePageProps> = ({
     handleReopen,
   } = useMonthlyClosePage({ householdId, userEmail, yearMonth, initialPeriod });
 
-  // Closed or cascade-demoted: reopen is the only accepted mutation.
-  const isPeriodLocked = pageVM.isClosed || pageVM.isCascadeDemoted;
+  // Closed or paused: reopen stays available while the walk can still confirm. Paused covers both
+  // the cascade demotion and legacy review-source pauses (ADR-0080).
+  const isPeriodLocked = pageVM.isClosed || pageVM.isPaused;
 
   return (
     <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-base">
